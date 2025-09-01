@@ -49,9 +49,7 @@ class UserController < ApplicationController
 
     if key_id.present? && new_api_key.present?
       begin
-        api_key_record = @user.llm_api_keys.find(key_id)
-        encrypter = ApiKeyEncrypter.new
-        api_key_record.update!(encrypted_api_key: encrypter.encrypt(new_api_key))
+        @user.update_llm_apikey(key_id, new_api_key)
         redirect_to show_keys_user_path, notice: 'API キーを更新しました'
       rescue => e
         redirect_to show_keys_user_path, alert: "API キーの更新に失敗しました: #{e.message}"
@@ -68,7 +66,7 @@ class UserController < ApplicationController
     if key_id.present?
       begin
         @user.remove_llm_configuration(key_id)
-        redirect_to show_keys_user_path, notice: 'API キーを削除しました'
+        redirect_to show_keys_user_path, notice: 'API キーを削除しま��た'
       rescue => e
         redirect_to show_keys_user_path, alert: "API キーの削除に失敗しました: #{e.message}"
       end

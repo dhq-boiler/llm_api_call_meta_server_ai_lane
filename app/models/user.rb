@@ -3,10 +3,6 @@ class User < ApplicationRecord
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :validatable
-  # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
-  devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable,
          :omniauthable, omniauth_providers: [:google_oauth2]
 
@@ -29,13 +25,47 @@ class User < ApplicationRecord
     encrypter = ApiKeyEncrypter.new
     encrypted_key = encrypter.encrypt(plain_api_key)
 
-    llm_api_keys.create!(
+    api_key = llm_api_keys.create!(
       llm_type: llm_type,
       encrypted_api_key: encrypted_key
     )
+
+    # 新しいAPI キーが追加されたら、そのユーザーの全キャッシュを無効化
+    invalidate_api_key_cache
+
+    api_key
   end
 
   def remove_llm_configuration(config_id)
-    llm_api_keys.find(config_id).destroy!
+    api_key = llm_api_keys.find(config_id)
+    uuid = api_key.uuid
+
+    api_key.destroy!
+
+    # API キーが削除されたら、そのキーのキャッシュを無効化
+    api_key_manager = ApiKeyManager.new(self)
+    api_key_manager.invalidate_cache(self, uuid)
+  end
+
+  def update_llm_apikey(config_id, new_plain_api_key)
+    api_key = llm_api_keys.find(config_id)
+    encrypter = ApiKeyEncrypter.new
+
+    # 古いキャッシュを無効化
+    api_key_manager = ApiKeyManager.new(self)
+    api_key_manager.invalidate_cache(self, api_key.uuid)
+
+    # API キーを更新
+    api_key.update!(encrypted_api_key: encrypter.encrypt(new_plain_api_key))
+
+    api_key
+  end
+
+  private
+
+  # ユーザーの全API キーキャッシュを無効化
+  def invalidate_api_key_cache
+    api_key_manager = ApiKeyManager.new(self)
+    api_key_manager.invalidate_all_user_cache(self)
   end
 end

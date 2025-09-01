@@ -21,12 +21,14 @@ Rails.application.configure do
     config.action_controller.perform_caching = true
     config.action_controller.enable_fragment_cache_logging = true
     config.public_file_server.headers = { "cache-control" => "public, max-age=#{2.days.to_i}" }
+
+    # Use SolidCache for caching when dev:cache is enabled
+    config.cache_store = :solid_cache_store
   else
     config.action_controller.perform_caching = false
+    # Use memory store for development when caching is disabled
+    config.cache_store = :memory_store
   end
-
-  # Change to :null_store to avoid any caching.
-  config.cache_store = :memory_store
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
