@@ -13,7 +13,7 @@ class Api::RelayController < ApplicationController
     begin
       # ユーザーマッピング処理
       user = resolve_user_from_jwt
-      return render_error('User not found or access denied', :forbidden) unless user
+      return render_error("User not found or access denied", :forbidden) unless user
 
       # API Key Manager でキーを取得
       api_key_result = retrieve_api_key(user)
@@ -28,7 +28,7 @@ class Api::RelayController < ApplicationController
 
     rescue StandardError => e
       Rails.logger.error "Query API error: #{e.message}\n#{e.backtrace.join("\n")}"
-      render_error('Internal server error', :internal_server_error)
+      render_error("Internal server error", :internal_server_error)
     end
   end
 
@@ -37,20 +37,20 @@ class Api::RelayController < ApplicationController
   def require_internal_jwt
     unless internal_jwt_auth?
       Rails.logger.warn "Non-internal JWT access attempt from IP: #{request.remote_ip}"
-      render_error('Internal authentication required', :unauthorized)
+      render_error("Internal authentication required", :unauthorized)
       return false
     end
 
     # リクエストIDをログに記録（トレーサビリティ向上）
-    request_id = jwt_payload&.dig('request_id')
+    request_id = jwt_payload&.dig("request_id")
     Rails.logger.info "Processing internal request ID: #{request_id}" if request_id
   end
 
   def validate_request_params
     missing_params = []
-    missing_params << 'configuration_id' if params[:configuration_id].blank?
-    missing_params << 'model' if params[:model].blank?
-    missing_params << 'prompt' if params[:prompt].blank?
+    missing_params << "configuration_id" if params[:configuration_id].blank?
+    missing_params << "model" if params[:model].blank?
+    missing_params << "prompt" if params[:prompt].blank?
 
     if missing_params.any?
       render_error("Missing required parameters: #{missing_params.join(', ')}", :bad_request)
@@ -64,23 +64,23 @@ class Api::RelayController < ApplicationController
 
     # パラメータの基本検証
     unless valid_configuration_id?(@configuration_id)
-      render_error('Invalid configuration ID format', :bad_request)
+      render_error("Invalid configuration ID format", :bad_request)
       return false
     end
 
     if @prompt.length > 10000 # プロンプト長制限
-      render_error('Prompt too long (max 10000 characters)', :bad_request)
-      return false
+      render_error("Prompt too long (max 10000 characters)", :bad_request)
+      false
     end
   end
 
   def resolve_user_from_jwt
     # 内部JWTからユーザー情報を取得
-    case jwt_payload['type']
-    when 'internal_system'
+    case jwt_payload["type"]
+    when "internal_system"
       # ユーザー代理リクエストの場合
-      if jwt_payload['user_id'].present?
-        user = User.find_by(id: jwt_payload['user_id'])
+      if jwt_payload["user_id"].present?
+        user = User.find_by(id: jwt_payload["user_id"])
         unless user
           Rails.logger.error "User not found for ID: #{jwt_payload['user_id']}"
           return nil
@@ -95,7 +95,7 @@ class Api::RelayController < ApplicationController
         return user
       end
 
-    when 'service_to_service'
+    when "service_to_service"
       # サービス間通信の場合、特別なシステムユーザーまたはパラメータからユーザーを取得
       if params[:user_id].present?
         user = User.find_by(id: params[:user_id])
@@ -124,7 +124,7 @@ class Api::RelayController < ApplicationController
         Rails.logger.warn "API key not found for user: #{user.id}, config: #{@configuration_id}"
         return {
           success: false,
-          error: 'Configuration not found or access denied',
+          error: "Configuration not found or access denied",
           status: :not_found
         }
       end
@@ -135,7 +135,7 @@ class Api::RelayController < ApplicationController
         Rails.logger.error "Configuration record not found: #{@configuration_id}"
         return {
           success: false,
-          error: 'Configuration not found',
+          error: "Configuration not found",
           status: :not_found
         }
       end
@@ -150,7 +150,7 @@ class Api::RelayController < ApplicationController
       Rails.logger.error "Error retrieving API key: #{e.message}"
       {
         success: false,
-        error: 'Failed to retrieve API configuration',
+        error: "Failed to retrieve API configuration",
         status: :internal_server_error
       }
     end
@@ -177,7 +177,7 @@ class Api::RelayController < ApplicationController
         Rails.logger.error "LLM request failed: #{result[:error]}"
         return {
           success: false,
-          error: result[:error] || 'LLM request failed',
+          error: result[:error] || "LLM request failed",
           status: result[:status] || :internal_server_error
         }
       end
@@ -194,7 +194,7 @@ class Api::RelayController < ApplicationController
       Rails.logger.error "LLM request processing error: #{e.message}"
       {
         success: false,
-        error: 'Failed to process LLM request',
+        error: "Failed to process LLM request",
         status: :internal_server_error
       }
     end
@@ -203,11 +203,11 @@ class Api::RelayController < ApplicationController
   def format_llm_response(response)
     # LLMレスポンスを統一フォーマットに変換
     {
-      content: response[:content] || response['content'],
-      usage: response[:usage] || response['usage'] || {},
+      content: response[:content] || response["content"],
+      usage: response[:usage] || response["usage"] || {},
       model: @model,
       timestamp: Time.current.iso8601,
-      request_id: jwt_payload&.dig('request_id')
+      request_id: jwt_payload&.dig("request_id")
     }
   end
 
@@ -255,7 +255,7 @@ class Api::RelayController < ApplicationController
         controller: self.class.name,
         action: action_name,
         params: params.except(:prompt), # プロンプトは除外（セキュリティのため）
-        jwt_payload: jwt_payload&.except('user_id', 'email') # 個人情報は除外
+        jwt_payload: jwt_payload&.except("user_id", "email") # 個人情報は除外
       }
     end
 
@@ -264,10 +264,10 @@ class Api::RelayController < ApplicationController
 
   # JWTペイロードアクセスのヘルパーメソッド
   def jwt_payload
-    request.env['jwt_payload']
+    request.env["jwt_payload"]
   end
 
   def internal_jwt_auth?
-    jwt_payload&.dig('auth_type') == 'internal_jwt'
+    jwt_payload&.dig("auth_type") == "internal_jwt"
   end
 end

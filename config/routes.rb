@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   # Devise routes with OmniAuth callbacks
   devise_for :users, controllers: {
-    omniauth_callbacks: 'users/omniauth_callbacks'
+    omniauth_callbacks: "users/omniauth_callbacks"
   }
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
@@ -15,17 +15,17 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # User profile routes
-  get '/profile', to: 'user#show', as: :user_profile
-  get '/profile/edit', to: 'user#edit', as: :edit_user_profile
-  patch '/profile', to: 'user#update'
-  get '/profile/keys', to: 'user#show_keys', as: :show_keys_user
-  post '/profile/keys', to: 'user#add_key', as: :add_key_user
-  patch '/profile/keys', to: 'user#update_key', as: :update_key_user
-  delete '/profile/keys', to: 'user#delete_key', as: :delete_key_user
+  get "/profile", to: "user#show", as: :user_profile
+  get "/profile/edit", to: "user#edit", as: :edit_user_profile
+  patch "/profile", to: "user#update"
+  get "/profile/keys", to: "user#show_keys", as: :show_keys_user
+  post "/profile/keys", to: "user#add_key", as: :add_key_user
+  patch "/profile/keys", to: "user#update_key", as: :update_key_user
+  delete "/profile/keys", to: "user#delete_key", as: :delete_key_user
 
   # API routes
   namespace :api do
-    post 'relay/query_api', to: 'relay#query_api'
+    post "relay/query_api", to: "relay#query_api"
   end
 
   # Defines the root path route ("/")

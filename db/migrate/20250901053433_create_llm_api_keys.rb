@@ -10,6 +10,6 @@ class CreateLlmApiKeys < ActiveRecord::Migration[8.0]
     end
 
     add_index :llm_api_keys, :uuid, unique: true
-    add_index :llm_api_keys, [:user_id, :llm_type], unique: true
+    add_index :llm_api_keys, [ :user_id, :llm_type ], unique: true
   end
 end

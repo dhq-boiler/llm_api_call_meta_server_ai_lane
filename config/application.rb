@@ -18,7 +18,7 @@ module LlmApiCallMetaServer
     config.autoload_lib(ignore: %w[assets tasks])
 
     # middlewareの自動読み込み設定
-    config.autoload_paths += %W(#{config.root}/app/middleware)
+    config.autoload_paths += %W[#{config.root}/app/middleware]
 
     # middlewareの使用宣言
     config.middleware.use AuthenticationMiddleware

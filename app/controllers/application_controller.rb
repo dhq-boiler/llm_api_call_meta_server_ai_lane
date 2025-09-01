@@ -10,8 +10,8 @@ class ApplicationController < ActionController::Base
 
   # Deviseのpermitted parametersを設定
   def configure_permitted_parameters
-    devise_parameter_sanitizer.permit(:sign_up, keys: [:google_id])
-    devise_parameter_sanitizer.permit(:account_update, keys: [:google_id])
+    devise_parameter_sanitizer.permit(:sign_up, keys: [ :google_id ])
+    devise_parameter_sanitizer.permit(:account_update, keys: [ :google_id ])
   end
 
   # Deviseのヘルパーメソッドを使用
