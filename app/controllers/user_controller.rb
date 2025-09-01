@@ -1,46 +1,10 @@
 class UserController < ApplicationController
-  before_action :authenticate_user!, except: [:google_auth, :google_callback]
+  # DeviseのApplicationControllerで既にauthenticate_user!が設定されているため、不要なbefore_actionを削除
   before_action :set_user, only: [:show, :edit, :update, :show_keys, :add_key, :update_key, :delete_key]
-
-  # Google OAuth認証開始
-  def google_auth
-    redirect_to google_oauth_url, allow_other_host: true
-  end
-
-  # Google OAuth コールバック処理
-  def google_callback
-    code = params[:code]
-    return redirect_to root_path, alert: '認証に失敗しました' unless code
-
-    oauth_service = GoogleOauth2.new
-    callback_url = url_for(controller: 'user', action: 'google_callback', only_path: false)
-    token_response = oauth_service.exchange_code_for_token(code, callback_url)
-
-    if token_response.success?
-      token_data = JSON.parse(token_response.body)
-      user_info = oauth_service.get_user_info(token_data['access_token'])
-
-      if user_info
-        user = find_or_create_user(user_info)
-        set_user_session(user)
-        redirect_to root_path, notice: 'ログインしました'
-      else
-        redirect_to root_path, alert: 'ユーザー情報の取得に失敗しました'
-      end
-    else
-      redirect_to root_path, alert: '認証に失敗しました'
-    end
-  end
-
-  # ログアウト
-  def logout
-    clear_authentication
-    redirect_to root_path, notice: 'ログアウトしました'
-  end
 
   # ユーザープロフィール表示
   def show
-    @user = current_user || User.new
+    @user = current_user
   end
 
   # ユーザープロフィール編集
@@ -50,7 +14,7 @@ class UserController < ApplicationController
   # ユーザープロフィール更新
   def update
     if @user.update(user_params)
-      redirect_to user_path, notice: 'プロフ��ールを更新しました'
+      redirect_to user_profile_path, notice: 'プロフィールを更新しました'
     else
       render :edit, status: :unprocessable_entity
     end
@@ -109,7 +73,7 @@ class UserController < ApplicationController
         redirect_to show_keys_user_path, alert: "API キーの削除に失敗しました: #{e.message}"
       end
     else
-      redirect_to show_keys_user_path, alert: '削除す��API キーが指定されていません'
+      redirect_to show_keys_user_path, alert: '削除するAPI キーが指定されていません'
     end
   end
 
@@ -121,30 +85,5 @@ class UserController < ApplicationController
 
   def user_params
     params.require(:user).permit(:email)
-  end
-
-  def authenticate_user!
-    unless user_signed_in?
-      redirect_to auth_google_path, alert: 'ログインが必要です'
-    end
-  end
-
-  def find_or_create_user(user_info)
-    User.find_or_create_by(google_id: user_info['id']) do |user|
-      user.email = user_info['email']
-    end
-  end
-
-  def google_oauth_url
-    client_id = Rails.application.credentials.dig(:google, :client_id)
-    redirect_uri = url_for(controller: 'user', action: 'google_callback', only_path: false)
-    scope = 'openid email profile'
-
-    "https://accounts.google.com/o/oauth2/auth?" +
-    "client_id=#{client_id}&" +
-    "redirect_uri=#{CGI.escape(redirect_uri)}&" +
-    "scope=#{CGI.escape(scope)}&" +
-    "response_type=code&" +
-    "access_type=offline"
   end
 end
