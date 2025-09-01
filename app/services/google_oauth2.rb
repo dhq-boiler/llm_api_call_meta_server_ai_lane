@@ -4,7 +4,7 @@ require "net/http"
 require "uri"
 require "json"
 
-class GoogleOAuth2
+class GoogleOauth2
   include HTTParty
 
   GOOGLE_OAUTH_URL = "https://oauth2.googleapis.com/token"
