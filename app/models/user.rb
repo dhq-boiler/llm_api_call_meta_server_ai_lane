@@ -22,7 +22,7 @@ class User < ApplicationRecord
 
   def add_llm_apikey(llm_type, plain_api_key)
     # API keyを暗号化
-    encrypter = ApiKeyEncrypter.new
+    encrypter = ApiKeyEncrypter.new region: ENV["AWS_REGION"]
     encrypted_key = encrypter.encrypt(plain_api_key)
 
     api_key = llm_api_keys.create!(
@@ -49,7 +49,7 @@ class User < ApplicationRecord
 
   def update_llm_apikey(config_id, new_plain_api_key)
     api_key = llm_api_keys.find(config_id)
-    encrypter = ApiKeyEncrypter.new
+    encrypter = ApiKeyEncrypter.new region: ENV["AWS_REGION"]
 
     # 古いキャッシュを無効化
     api_key_manager = ApiKeyManager.new(self)

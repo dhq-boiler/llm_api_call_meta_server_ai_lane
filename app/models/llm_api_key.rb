@@ -12,7 +12,7 @@ class LlmApiKey < ApplicationRecord
   def plain_api_key
     return nil if encrypted_api_key.blank?
 
-    decrypter = ApiKeyDecrypter.new
+    decrypter = ApiKeyDecrypter.new region: ENV["AWS_REGION"]
     decrypter.decrypt(encrypted_api_key)
   end
 
