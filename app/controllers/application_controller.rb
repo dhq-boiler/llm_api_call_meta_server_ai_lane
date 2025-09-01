@@ -2,6 +2,18 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  protected
+
+  def current_user
+    @current_user ||= get_authenticated_user
+  end
+  helper_method :current_user
+
+  def user_signed_in?
+    current_user.present?
+  end
+  helper_method :user_signed_in?
+
   private
 
   # セッションが有効かチェック
@@ -21,7 +33,7 @@ class ApplicationController < ActionController::Base
       payload = decoded_token[0]
 
       # トークンの有効期限をチェック
-      return false if payload["exp"].blank? || Time.at(payload["exp"]) < Time.current
+      return false if payload["exp"].blank? || Time.at(payload["exp"]) < Time.now
 
       # 必要な情報が含まれているかチェック
       payload["user_id"].present? && payload["email"].present?
@@ -62,23 +74,13 @@ class ApplicationController < ActionController::Base
     nil
   end
 
-  # 現在のユーザー（メモ化付き）
-  def current_user
-    @current_user ||= get_authenticated_user
-  end
-
-  # ユーザーがログインしているかチェック
-  def user_signed_in?
-    current_user.present?
-  end
-
   # ログインを要求
   def require_authentication
     unless user_signed_in?
-      if request.xhr? || request.format.json?
+      if request.xhr? || request.format == :json
         render json: { error: "Authentication required" }, status: :unauthorized
       else
-        redirect_to new_user_session_path, alert: "ログインが必要です。"
+        redirect_to auth_google_path, alert: "ログインが必要です。"
       end
     end
   end

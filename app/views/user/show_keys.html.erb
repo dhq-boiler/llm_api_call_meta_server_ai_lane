@@ -1,0 +1,199 @@
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-12">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>API キー管理</h2>
+        <%= link_to "プロフィールに戻る", user_path, class: "btn btn-outline-secondary" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-8">
+      <!-- 既存のAPI キー一覧 -->
+      <div class="card">
+        <div class="card-header">
+          <h5>登録済みAPI キー</h5>
+        </div>
+        <div class="card-body">
+          <% if @api_keys.any? %>
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead>
+                  <tr>
+                    <th>LLMタイプ</th>
+                    <th>UUID</th>
+                    <th>登録日</th>
+                    <th>アクション</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @api_keys.each do |api_key| %>
+                    <tr>
+                      <td>
+                        <span class="badge bg-primary"><%= api_key.llm_type.upcase %></span>
+                      </td>
+                      <td>
+                        <code><%= api_key.uuid %></code>
+                      </td>
+                      <td>
+                        <%= api_key.created_at.strftime("%Y/%m/%d %H:%M") %>
+                      </td>
+                      <td>
+                        <div class="btn-group" role="group">
+                          <button type="button" class="btn btn-outline-warning btn-sm"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#updateModal<%= api_key.id %>">
+                            更新
+                          </button>
+                          <%= link_to "削除", delete_key_user_path,
+                                      method: :delete,
+                                      params: { key_id: api_key.id },
+                                      class: "btn btn-outline-danger btn-sm",
+                                      confirm: "本当に削除しますか？" %>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- 更新モーダル -->
+                    <div class="modal fade" id="updateModal<%= api_key.id %>" tabindex="-1">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <%= form_with url: update_key_user_path, method: :patch, local: true do |form| %>
+                            <div class="modal-header">
+                              <h5 class="modal-title">API キー更新 - <%= api_key.llm_type.upcase %></h5>
+                              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                              <%= hidden_field_tag :key_id, api_key.id %>
+                              <div class="mb-3">
+                                <label for="api_key_<%= api_key.id %>" class="form-label">新しいAPI キー</label>
+                                <%= text_field_tag :api_key, "",
+                                                   class: "form-control",
+                                                   id: "api_key_#{api_key.id}",
+                                                   placeholder: "新しいAPI キーを入力してください" %>
+                              </div>
+                              <div class="alert alert-warning">
+                                <small>セキュリティのため、現在のAPI キーは表示されません。</small>
+                              </div>
+                            </div>
+                            <div class="modal-footer">
+                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                              <%= submit_tag "更新", class: "btn btn-warning" %>
+                            </div>
+                          <% end %>
+                        </div>
+                      </div>
+                    </div>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <div class="text-center py-4">
+              <p class="text-muted">まだAPI キーが登録されていません。</p>
+              <p>右側のフォームから新しいAPI キーを追加してください。</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <!-- 新規API キー追加フォーム -->
+      <div class="card">
+        <div class="card-header">
+          <h5>新しいAPI キーを追加</h5>
+        </div>
+        <div class="card-body">
+          <%= form_with url: add_key_user_path, method: :post, local: true do |form| %>
+            <div class="mb-3">
+              <label for="llm_type" class="form-label">LLMタイプ</label>
+              <%= select_tag :llm_type,
+                             options_for_select([
+                               ['OpenAI', 'openai'],
+                               ['Anthropic (Claude)', 'anthropic'],
+                               ['Google (Gemini)', 'google'],
+                               ['Ollama', 'ollama']
+                             ], ''),
+                             { class: "form-select", prompt: "LLMタイプを選択してください" } %>
+            </div>
+
+            <div class="mb-3">
+              <label for="api_key" class="form-label">API キー</label>
+              <%= text_field_tag :api_key, "",
+                                 class: "form-control",
+                                 placeholder: "API キーを入力してください",
+                                 required: true %>
+              <div class="form-text">
+                API キーは暗号化されて安全に保存されます。
+              </div>
+            </div>
+
+            <div class="d-grid">
+              <%= submit_tag "API キーを追加", class: "btn btn-success" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- ヘルプ情報 -->
+      <div class="card mt-3">
+        <div class="card-header">
+          <h6>API キー取得方法</h6>
+        </div>
+        <div class="card-body">
+          <div class="accordion" id="helpAccordion">
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#openai-help">
+                  OpenAI
+                </button>
+              </h2>
+              <div id="openai-help" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                <div class="accordion-body">
+                  <small>
+                    <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a>で
+                    API キーを作成してください。
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#anthropic-help">
+                  Anthropic
+                </button>
+              </h2>
+              <div id="anthropic-help" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                <div class="accordion-body">
+                  <small>
+                    <a href="https://console.anthropic.com/" target="_blank">Anthropic Console</a>で
+                    API キーを作成してください。
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#google-help">
+                  Google
+                </button>
+              </h2>
+              <div id="google-help" class="accordion-collapse collapse" data-bs-parent="#helpAccordion">
+                <div class="accordion-body">
+                  <small>
+                    <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a>で
+                    API キーを作成してください。
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

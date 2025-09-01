@@ -12,8 +12,25 @@ class GoogleOauth2
   GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs"
 
   def initialize
-    @client_id = Rails.application.credentials.google[:client_id]
-    @client_secret = Rails.application.credentials.google[:client_secret]
+    @client_id = Rails.application.credentials.dig(:google, :client_id)
+    @client_secret = Rails.application.credentials.dig(:google, :client_secret)
+  end
+
+  # Exchange authorization code for access token
+  def exchange_code_for_token(authorization_code, redirect_uri)
+    HTTParty.post(
+      GOOGLE_OAUTH_URL,
+      body: {
+        code: authorization_code,
+        client_id: @client_id,
+        client_secret: @client_secret,
+        redirect_uri: redirect_uri,
+        grant_type: "authorization_code"
+      },
+      headers: {
+        "Content-Type" => "application/x-www-form-urlencoded"
+      }
+    )
   end
 
   # Verify JWT token
@@ -68,23 +85,6 @@ class GoogleOauth2
   end
 
   private
-
-  # Exchange authorization code for access token
-  def exchange_code_for_token(authorization_code, redirect_uri)
-    HTTParty.post(
-      GOOGLE_OAUTH_URL,
-      body: {
-        code: authorization_code,
-        client_id: @client_id,
-        client_secret: @client_secret,
-        redirect_uri: redirect_uri,
-        grant_type: "authorization_code"
-      },
-      headers: {
-        "Content-Type" => "application/x-www-form-urlencoded"
-      }
-    )
-  end
 
   # Get Google public key
   def get_google_public_key(kid)
