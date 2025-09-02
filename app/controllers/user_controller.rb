@@ -63,15 +63,30 @@ class UserController < ApplicationController
   def delete_key
     key_id = params[:key_id]
 
-    if key_id.present?
-      begin
-        @user.remove_llm_configuration(key_id)
-        redirect_to show_keys_user_path, notice: "API キーを削除しま��た"
-      rescue => e
-        redirect_to show_keys_user_path, alert: "API キーの削除に失敗しました: #{e.message}"
-      end
-    else
+    # パラメータの検証
+    if key_id.blank?
       redirect_to show_keys_user_path, alert: "削除するAPI キーが指定されていません"
+      return
+    end
+
+    begin
+      # Userモデルの安全な削除メソッドを使用
+      deleted_key = @user.remove_llm_apikey(key_id)
+
+      redirect_to show_keys_user_path, notice: "#{deleted_key.llm_type.upcase} API キーを削除しました"
+
+    rescue ActiveRecord::RecordNotFound => e
+      Rails.logger.warn "API key not found for deletion: User #{@user.id}, Key ID: #{key_id}"
+      redirect_to show_keys_user_path, alert: "指定されたAPI キーが見つかりません"
+
+    rescue ActiveRecord::RecordNotDestroyed => e
+      Rails.logger.error "Failed to destroy API key: #{e.message}"
+      redirect_to show_keys_user_path, alert: "API キーの削除に失敗しました"
+
+    rescue => e
+      Rails.logger.error "API Key deletion failed: User #{@user.id}, Key ID: #{key_id}, Error: #{e.message}"
+      Rails.logger.error e.backtrace.join("\n")
+      redirect_to show_keys_user_path, alert: "API キーの削除中にエラーが発生しました: #{e.message}"
     end
   end
 

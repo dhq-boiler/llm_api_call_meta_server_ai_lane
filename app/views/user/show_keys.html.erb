@@ -46,11 +46,12 @@
                                   data-bs-target="#updateModal<%= api_key.id %>">
                             更新
                           </button>
-                          <%= link_to "削除", delete_key_user_path,
-                                      method: :delete,
-                                      params: { key_id: api_key.id },
+                          <%= link_to "削除", delete_key_user_path(key_id: api_key.id),
                                       class: "btn btn-outline-danger btn-sm",
-                                      confirm: "本当に削除しますか？" %>
+                                      data: {
+                                        turbo_method: :delete,
+                                        turbo_confirm: "本当に削除しますか？"
+                                      } %>
                         </div>
                       </td>
                     </tr>
@@ -68,10 +69,10 @@
                               <%= hidden_field_tag :key_id, api_key.id %>
                               <div class="mb-3">
                                 <label for="api_key_<%= api_key.id %>" class="form-label">新しいAPI キー</label>
-                                <%= text_field_tag :api_key, "",
-                                                   class: "form-control",
-                                                   id: "api_key_#{api_key.id}",
-                                                   placeholder: "新しいAPI キーを入力してください" %>
+                                <%= password_field_tag :api_key, "",
+                                                       class: "form-control",
+                                                       id: "api_key_#{api_key.id}",
+                                                       placeholder: "新しいAPI キーを入力してください" %>
                               </div>
                               <div class="alert alert-warning">
                                 <small>セキュリティのため、現在のAPI キーは表示されません。</small>
@@ -121,10 +122,10 @@
 
             <div class="mb-3">
               <label for="api_key" class="form-label">API キー</label>
-              <%= text_field_tag :api_key, "",
-                                 class: "form-control",
-                                 placeholder: "API キーを入力してください",
-                                 required: true %>
+              <%= password_field_tag :api_key, "",
+                                     class: "form-control",
+                                     placeholder: "API キーを入力してください",
+                                     required: true %>
               <div class="form-text">
                 API キーは暗号化されて安全に保存されます。
               </div>

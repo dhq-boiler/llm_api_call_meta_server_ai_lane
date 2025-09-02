@@ -315,12 +315,13 @@ Devise.setup do |config|
   # Add a new provider. Check the wiki for more information on setting up on
   # your models and hooks.
   config.omniauth :google_oauth2,
-                  Rails.application.credentials.dig(:google, :client_id),
-                  Rails.application.credentials.dig(:google, :client_secret),
+                  ENV['GOOGLE_CLIENT_ID'],
+                  ENV['GOOGLE_CLIENT_SECRET'],
                   {
                     scope: "email,profile",
                     prompt: "select_account",
                     image_aspect_ratio: "square",
-                    image_size: 50
+                    image_size: 50,
+                    redirect_uri: "#{ENV.fetch('APP_HOST', 'http://localhost:3000')}/users/auth/google_oauth2/callback"
                   }
 end
